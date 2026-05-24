@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid IDS Dashboard | CNN + Transformer + XGBoost</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <div class="brand">
+            <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="brand-text">HYBRID IDS</div>
+        </div>
+        <ul class="nav-links">
+            <li><a class="nav-item active" data-tab="overview"><i class="fa-solid fa-chart-line"></i><span>Overview</span></a></li>
+            <li><a class="nav-item" data-tab="training"><i class="fa-solid fa-gears"></i><span>Model Training</span></a></li>
+            <li><a class="nav-item" data-tab="predict"><i class="fa-solid fa-bolt"></i><span>Single Predict</span></a></li>
+            <li><a class="nav-item" data-tab="batch"><i class="fa-solid fa-list-check"></i><span>Batch Predict</span></a></li>
+            <li><a class="nav-item" data-tab="comparison"><i class="fa-solid fa-code-compare"></i><span>Baselines</span></a></li>
+            <li><a class="nav-item" data-tab="apidocs"><i class="fa-solid fa-book"></i><span>API Docs</span></a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <p>Major Project v1.0</p>
+            <p>CNN+Tr+XGB IDS Model</p>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <header>
+            <div class="header-title">
+                <h1 id="page-title">Security Overview</h1>
+                <p id="page-subtitle">Real-time status of deep hybrid CNN + Transformer + XGBoost IDS model.</p>
+            </div>
+            <div class="status-badge" id="model-status-badge">
+                <div class="dot"></div>
+                <span id="model-status-text">Checking Status...</span>
+            </div>
+        </header>
+
+        <!-- ================= OVERVIEW TAB ================= -->
+        <div class="tab-content active" id="overview">
+            <div class="stats-grid">
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">Model Accuracy</span>
+                        <div class="stat-icon primary"><i class="fa-solid fa-bullseye"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-accuracy">N/A</div>
+                    <span class="stat-label">Hybrid Performance</span>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">F1-Score</span>
+                        <div class="stat-icon success"><i class="fa-solid fa-percentage"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-f1">N/A</div>
+                    <span class="stat-label">Harmonic Mean</span>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">Detection Recall</span>
+                        <div class="stat-icon danger"><i class="fa-solid fa-virus-slash"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-recall">N/A</div>
+                    <span class="stat-label">Attack Coverage</span>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span class="stat-label">ROC AUC</span>
+                        <div class="stat-icon info"><i class="fa-solid fa-chart-area"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-auc">N/A</div>
+                    <span class="stat-label">Classifier Strength</span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-6">
+                    <div class="glass-card">
+                        <div class="glass-card-title">Hybrid Model Confusion Matrix</div>
+                        <div class="plot-container">
+                            <img src="" id="confusion-matrix-img" class="plot-img" alt="Confusion Matrix plot will load here once trained.">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="glass-card">
+                        <div class="glass-card-title">ROC Curves Comparison</div>
+                        <div class="plot-container">
+                            <img src="" id="roc-curves-img" class="plot-img" alt="ROC Curves comparison plot will load here once trained.">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-card">
+                <div class="glass-card-title">Top Selected Traffic Features (Hybrid MI + XGBoost importance)</div>
+                <div class="row">
+                    <div style="flex: 1; min-width: 300px;">
+                        <table class="feature-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Feature Name</th>
+                                    <th>Combined Score</th>
+                                    <th>MI Score</th>
+                                    <th>XGB Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="features-table-body">
+                                <tr><td colspan="5" style="text-align: center;">Train the model to see feature rankings</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TRAINING TAB ================= -->
+        <div class="tab-content" id="training">
+            <div class="glass-card">
+                <div class="glass-card-title">Model Pipeline Execution</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Trigger the full hybrid pipeline: loads UNSW-NB15 dataset, cleans/scales, applies SMOTE to address class imbalance, extracts deep sequential dependencies using PyTorch 1D CNN + Multi-head self-attention Transformer, generates deep embedding vectors, and trains the final XGBoost classifier.
+                </p>
+                <div style="margin-bottom: 1.5rem;">
+                    <button class="btn btn-primary" id="btn-start-train"><i class="fa-solid fa-play"></i> Run Training Pipeline</button>
+                    <button class="btn btn-secondary" id="btn-refresh-status"><i class="fa-solid fa-arrows-rotate"></i> Refresh Status</button>
+                </div>
+                
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; font-weight: 500; font-size: 0.95rem; margin-bottom: 5px;">
+                        <span>Pipeline Progress</span>
+                        <span id="train-progress-text">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="train-progress-bar"></div>
+                    </div>
+                </div>
+
+                <div class="terminal-header" style="margin-top: 1.5rem;">
+                    <span>System Training Output Logs</span>
+                    <div class="terminal-buttons">
+                        <div class="terminal-dot t-red"></div>
+                        <div class="terminal-dot t-yellow"></div>
+                        <div class="terminal-dot t-green"></div>
+                    </div>
+                </div>
+                <div class="terminal" id="terminal-logs">
+                    Ready to initiate pipeline execution.
+                </div>
+            </div>
+
+            <div class="glass-card" id="loss-curves-card" style="display:none;">
+                <div class="glass-card-title">CNN-Transformer Training Loss</div>
+                <div class="plot-container">
+                    <img src="" id="loss-curves-img" class="plot-img" alt="Loss curves will load here.">
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SINGLE PREDICT TAB ================= -->
+        <div class="tab-content" id="predict">
+            <div class="glass-card">
+                <div class="glass-card-title">Inference Engine - Real-time Network Flow Analysis</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Input network traffic statistics below to predict whether the packet flow is a <strong>Normal</strong> transaction or an active <strong>Intrusion Attack</strong>.
+                </p>
+                
+                <div class="presets">
+                    <span style="font-weight: 600; align-self: center; margin-right: 10px; font-size: 0.9rem;">Presets:</span>
+                    <button class="preset-chip chip-normal" onclick="loadPreset('normal')"><i class="fa-solid fa-circle-check"></i> Normal</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_dos')"><i class="fa-solid fa-triangle-exclamation"></i> DoS</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_exploit')"><i class="fa-solid fa-triangle-exclamation"></i> Exploits</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_fuzzers')"><i class="fa-solid fa-triangle-exclamation"></i> Fuzzers</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_recon')"><i class="fa-solid fa-triangle-exclamation"></i> Reconnaissance</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_generic')"><i class="fa-solid fa-triangle-exclamation"></i> Generic</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_backdoor')"><i class="fa-solid fa-triangle-exclamation"></i> Backdoor</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_analysis')"><i class="fa-solid fa-triangle-exclamation"></i> Analysis</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_shellcode')"><i class="fa-solid fa-triangle-exclamation"></i> Shellcode</button>
+                    <button class="preset-chip chip-attack" onclick="loadPreset('attack_worms')"><i class="fa-solid fa-triangle-exclamation"></i> Worms</button>
+                </div>
+
+                <form id="single-predict-form">
+                    <div class="form-grid" id="predict-form-grid">
+                        <!-- Will be populated dynamically based on selected features from metadata, or fallbacks -->
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="btn-predict-single"><i class="fa-solid fa-wand-magic-sparkles"></i> Predict Traffic State</button>
+                </form>
+            </div>
+
+            <div class="glass-card" id="predict-result-card" style="display: none;">
+                <div class="glass-card-title">Classification Output</div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="prediction-result">
+                            <span style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 5px;">CLASSIFICATION DECISION</span>
+                            <div class="result-badge" id="predict-decision-badge">Normal</div>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem;">Confidence: <strong id="predict-confidence-text">99.8%</strong></span>
+                            <div id="predict-category-row" style="display:none; margin-top: 0.75rem; padding: 0.5rem 1rem; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; text-align:center;">
+                                <span style="font-size: 0.8rem; color: var(--text-secondary); display:block; margin-bottom:2px;">ATTACK CATEGORY</span>
+                                <span id="predict-category-text" style="font-size: 1.1rem; font-weight: 700; color: #f87171; letter-spacing: 0.05em;">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="glass-card-title">Confidence Distribution</div>
+                        <div class="result-probs">
+                            <div>
+                                <div class="prob-row">
+                                    <span>Normal Traffic Probability</span>
+                                    <span id="prob-normal-text">0%</span>
+                                </div>
+                                <div class="progress-container" style="height: 8px;">
+                                    <div class="progress-bar" id="prob-normal-bar" style="background: var(--success); width: 0%;"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="prob-row">
+                                    <span>Intrusion Attack Probability</span>
+                                    <span id="prob-attack-text">0%</span>
+                                </div>
+                                <div class="progress-container" style="height: 8px;">
+                                    <div class="progress-bar" id="prob-attack-bar" style="background: var(--danger); width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Local Explainability Section -->
+                <div class="row" style="margin-top: 1.5rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                    <div class="col-6" style="flex: 2; min-width: 100%;">
+                        <div class="glass-card-title"><i class="fa-solid fa-brain" style="color:var(--secondary);"></i> Decision Explainability (Top Feature Contributors)</div>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.25rem;">
+                            These are the top 5 features influencing the model decision. 
+                            <strong>Positive contribution</strong> values represent traffic anomalies pushing towards an <strong>Attack</strong> classification, whereas <strong>Negative/Neutral</strong> values align with <strong>Normal</strong> baseline traffic.
+                        </p>
+                        <div id="predict-explanation-list" style="display: flex; flex-direction: column; gap: 12px;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= BATCH PREDICT TAB ================= -->
+        <div class="tab-content" id="batch">
+            <div class="glass-card">
+                <div class="glass-card-title">Batch Intrusion Analysis</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Paste a JSON array containing multiple flow packets (with matching UNSW-NB15 schema) to inspect them in batch.
+                </p>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('normal_batch')">Load Batch: Normal Flows</button>
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('mixed_batch')">Load Batch: Mixed Traffic</button>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label for="batch-json-input">JSON Payload Array</label>
+                    <textarea class="form-control" id="batch-json-input" rows="10" style="font-family: monospace; font-size: 0.85rem;" placeholder="[ { 'dur': 0.12, 'proto': 'tcp', ... }, ... ]"></textarea>
+                </div>
+                
+                <button class="btn btn-primary" id="btn-predict-batch"><i class="fa-solid fa-list"></i> Execute Batch Prediction</button>
+            </div>
+
+            <div class="glass-card" id="batch-result-card" style="display: none;">
+                <div class="glass-card-title">Batch Report Summary</div>
+                
+                <div class="stats-grid" style="margin-bottom: 1.5rem;">
+                    <div class="glass-card stat-card" style="background: rgba(255,255,255,0.02); margin:0;">
+                        <span class="stat-label">Total Flows Evaluated</span>
+                        <div class="stat-value" id="batch-stat-total">0</div>
+                    </div>
+                    <div class="glass-card stat-card" style="background: rgba(255,255,255,0.02); margin:0;">
+                        <span class="stat-label">Threats Detected</span>
+                        <div class="stat-value" id="batch-stat-threats" style="color: var(--danger);">0</div>
+                    </div>
+                    <div class="glass-card stat-card" style="background: rgba(255,255,255,0.02); margin:0;">
+                        <span class="stat-label">Evaluation Accuracy</span>
+                        <div class="stat-value" id="batch-stat-acc">N/A</div>
+                    </div>
+                </div>
+
+                <div class="glass-card-title">Predictions Breakdown</div>
+                <div style="overflow-x: auto;">
+                    <table class="feature-table">
+                        <thead>
+                            <tr>
+                                <th>Flow ID</th>
+                                <th>Confidence</th>
+                                <th>Prediction</th>
+                                <th>Ground Truth (If provided)</th>
+                                <th>Match Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batch-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= COMPARISONS / BASELINES TAB ================= -->
+        <div class="tab-content" id="comparison">
+            <div class="glass-card">
+                <div class="glass-card-title">Baseline Comparison Strategy</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    In order to demonstrate the performance gain of our <strong>CNN + Transformer + XGBoost Hybrid Model</strong>, we train it side-by-side with three baseline architectures on identical dataset features. This highlights the effectiveness of using a 1D CNN for local feature pattern extraction coupled with Multi-Head Self-Attention layers before classification boosting.
+                </p>
+                
+                <div style="overflow-x: auto; margin-bottom: 2rem;">
+                    <table class="feature-table" style="text-align: center;">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">Classifier Architecture</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall (Detection Rate)</th>
+                                <th>F1-Score</th>
+                                <th>ROC AUC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="baseline-table-body">
+                            <!-- Populated dynamically -->
+                            <tr><td colspan="6" style="text-align: center;">Train the model to see baseline comparisons</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-6">
+                    <div class="glass-card">
+                        <div class="glass-card-title">Comparative Metrics Bar Plot</div>
+                        <div class="plot-container">
+                            <img src="" id="metrics-comparison-img" class="plot-img" alt="Metrics comparison plot will load here once trained.">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="glass-card">
+                        <div class="glass-card-title">Baseline Performance Insight</div>
+                        <div class="prediction-result" style="border-style: solid; text-align: left; padding: 1.5rem; justify-content: flex-start; min-height: unset;">
+                            <h4 style="margin-bottom: 10px; color: var(--secondary);"><i class="fa-solid fa-lightbulb"></i> Key Advantage: Deep Embeddings</h4>
+                            <p style="font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary);">
+                                <strong>Why does the Hybrid model outperform Standalone classifiers?</strong><br>
+                                Tabular network packet data typically contains non-linear overlaps. Raw classifiers like Standalone Random Forest and XGBoost treat features as independent. By inserting 1D convolutions and Multi-Head attention layers, the model maps the sequence of inputs into a highly structured <strong>64-dimensional deep embedding space</strong> where normal and malicious packets are cleanly separable. XGBoost then acts as a robust final boundary classifier, maximizing generalization and reducing false alarms.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= API DOCS TAB ================= -->
+        <div class="tab-content" id="apidocs">
+            <div class="glass-card">
+                <div class="glass-card-title">REST API Developer Documentation</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Integrate the machine learning model directly with firewalls or Security Information Event Management (SIEM) systems using these REST endpoints:
+                </p>
+
+                <h3>1. System Health Check</h3>
+                <p style="color: var(--text-secondary); margin: 0.5rem 0;">Checks server availability and if the pipeline is trained.</p>
+                <pre><code>GET /api/health
+
+Response:
+{
+  "model_ready": true,
+  "model_state": "completed",
+  "status": "healthy"
+}</code></pre>
+
+                <h3>2. Run Asynchronous Training</h3>
+                <p style="color: var(--text-secondary); margin: 0.5rem 0;">Starts a background training run over the dataset.</p>
+                <pre><code>POST /api/train
+
+Response:
+{
+  "message": "Training started successfully."
+}</code></pre>
+
+                <h3>3. Training Status & Logs</h3>
+                <p style="color: var(--text-secondary); margin: 0.5rem 0;">Poll this endpoint to monitor background training progress.</p>
+                <pre><code>GET /api/train/status
+
+Response:
+{
+  "status": "training", // idle, training, completed, failed
+  "progress_percent": 55,
+  "logs": [
+    "Loading datasets...",
+    "Preprocessing and scaling features...",
+    "Training CNN-Transformer encoder..."
+  ],
+  "error_message": ""
+}</code></pre>
+
+                <h3>4. Real-time Inference prediction</h3>
+                <p style="color: var(--text-secondary); margin: 0.5rem 0;">Post a network traffic record to determine intrusion state.</p>
+                <pre><code>POST /api/predict
+Content-Type: application/json
+
+{
+  "features": {
+    "dur": 0.121,
+    "proto": "tcp",
+    "service": "http",
+    "state": "FIN",
+    "spkts": 10,
+    "dpkts": 8,
+    "sbytes": 800,
+    "dbytes": 1200,
+    "rate": 120.5,
+    "sttl": 62,
+    "dttl": 252,
+    "sload": 5000,
+    "dload": 6000,
+    "sloss": 0,
+    "dloss": 0,
+    "sinpkt": 12.0,
+    "dinpkt": 15.0,
+    "sjit": 1.2,
+    "djit": 0.8,
+    "swin": 255,
+    "dwin": 255,
+    "stcpb": 1234567,
+    "dtcpb": 7654321,
+    "tcprtt": 0.05,
+    "synack": 0.02,
+    "ackdat": 0.03,
+    "smean": 80,
+    "dmean": 150,
+    "trans_depth": 0,
+    "response_body_len": 0,
+    "ct_srv_src": 2,
+    "ct_state_ttl": 0,
+    "ct_dst_ltm": 1,
+    "ct_src_dport_ltm": 1,
+    "ct_dst_sport_ltm": 1,
+    "ct_dst_src_ltm": 1,
+    "is_ftp_login": 0,
+    "ct_ftp_cmd": 0,
+    "ct_flw_http_mthd": 0,
+    "ct_src_ltm": 1,
+    "ct_srv_dst": 1,
+    "is_sm_ips_ports": 0
+  }
+}
+
+Response:
+{
+  "class_index": 0,
+  "confidence": 0.998231,
+  "prediction": "Normal",
+  "probabilities": {
+    "Attack": 0.001769,
+    "Normal": 0.998231
+  }
+}</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>

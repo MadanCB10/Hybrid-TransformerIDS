@@ -1,0 +1,13 @@
+torch
+xgboost
+scikit-learn
+imbalanced-learn
+pandas
+numpy
+matplotlib
+seaborn
+flask
+flask-cors
+pydantic
+pyarrow
+gunicorn

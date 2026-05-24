@@ -1,0 +1,207 @@
+{
+    "selected_features": [
+        "dload",
+        "sbytes",
+        "sload",
+        "smean",
+        "rate",
+        "dur",
+        "dbytes",
+        "dpkts",
+        "dmean",
+        "dinpkt",
+        "sinpkt",
+        "ackdat",
+        "spkts",
+        "tcprtt",
+        "synack",
+        "ct_dst_sport_ltm",
+        "sjit",
+        "state",
+        "djit",
+        "dloss",
+        "proto",
+        "sloss",
+        "ct_src_dport_ltm",
+        "service",
+        "swin",
+        "stcpb",
+        "dtcpb",
+        "dwin",
+        "response_body_len",
+        "is_sm_ips_ports"
+    ],
+    "feature_scores": {
+        "dur": {
+            "mi_score": 0.3588120932115033,
+            "xgb_score": 0.007851408794522285,
+            "combined_score": 0.4067203356436386
+        },
+        "spkts": {
+            "mi_score": 0.21436099018915344,
+            "xgb_score": 0.05926131084561348,
+            "combined_score": 0.31193853107991887
+        },
+        "dpkts": {
+            "mi_score": 0.30748429330421945,
+            "xgb_score": 0.022979917004704475,
+            "combined_score": 0.36907508409140316
+        },
+        "sbytes": {
+            "mi_score": 0.45213308840962996,
+            "xgb_score": 0.02120819501578808,
+            "combined_score": 0.5267989419517871
+        },
+        "dbytes": {
+            "mi_score": 0.3229907761821198,
+            "xgb_score": 0.011702612042427063,
+            "combined_score": 0.37197307862759543
+        },
+        "rate": {
+            "mi_score": 0.37495422435868964,
+            "xgb_score": 0.03180631995201111,
+            "combined_score": 0.4548411482087763
+        },
+        "sload": {
+            "mi_score": 0.3697747917010523,
+            "xgb_score": 0.07230151444673538,
+            "combined_score": 0.500283611184641
+        },
+        "dload": {
+            "mi_score": 0.2854717556407791,
+            "xgb_score": 0.3956908881664276,
+            "combined_score": 0.8156943854889409
+        },
+        "sloss": {
+            "mi_score": 0.13832678273556476,
+            "xgb_score": 0.024599460884928703,
+            "combined_score": 0.18405550004617388
+        },
+        "dloss": {
+            "mi_score": 0.16410765042040576,
+            "xgb_score": 0.01168588362634182,
+            "combined_score": 0.19624800555863392
+        },
+        "sinpkt": {
+            "mi_score": 0.2836796858459467,
+            "xgb_score": 0.012260237708687782,
+            "combined_score": 0.3292047824662086
+        },
+        "dinpkt": {
+            "mi_score": 0.30127621157419404,
+            "xgb_score": 0.005877040792256594,
+            "combined_score": 0.34059834738533323
+        },
+        "sjit": {
+            "mi_score": 0.19907823146266335,
+            "xgb_score": 0.009365798905491829,
+            "combined_score": 0.23198920065046533
+        },
+        "djit": {
+            "mi_score": 0.1791169984022225,
+            "xgb_score": 0.007377541624009609,
+            "combined_score": 0.20740230337017698
+        },
+        "swin": {
+            "mi_score": 0.06547216589547644,
+            "xgb_score": 0.010323724709451199,
+            "combined_score": 0.08544883231066706
+        },
+        "stcpb": {
+            "mi_score": 0.07360146047869165,
+            "xgb_score": 0.0024878710974007845,
+            "combined_score": 0.08453728422409826
+        },
+        "dtcpb": {
+            "mi_score": 0.0679197297009082,
+            "xgb_score": 0.0038567185401916504,
+            "combined_score": 0.0799837266796993
+        },
+        "dwin": {
+            "mi_score": 0.06659444835198136,
+            "xgb_score": 0.0,
+            "combined_score": 0.07364474079848553
+        },
+        "tcprtt": {
+            "mi_score": 0.23651386890051174,
+            "xgb_score": 0.01976216770708561,
+            "combined_score": 0.2865250981322052
+        },
+        "synack": {
+            "mi_score": 0.2338726416973791,
+            "xgb_score": 0.01204555481672287,
+            "combined_score": 0.27385343620436475
+        },
+        "ackdat": {
+            "mi_score": 0.22604692565034168,
+            "xgb_score": 0.058703456073999405,
+            "combined_score": 0.32415673135224576
+        },
+        "smean": {
+            "mi_score": 0.40258429440067456,
+            "xgb_score": 0.017233116552233696,
+            "combined_score": 0.46698150331936006
+        },
+        "dmean": {
+            "mi_score": 0.31227063204169725,
+            "xgb_score": 0.0166879054158926,
+            "combined_score": 0.36641748263999824
+        },
+        "trans_depth": {
+            "mi_score": 0.0,
+            "xgb_score": 0.009472585283219814,
+            "combined_score": 0.011969678103923798
+        },
+        "response_body_len": {
+            "mi_score": 0.039076912899187244,
+            "xgb_score": 0.005923398304730654,
+            "combined_score": 0.05069883014562296
+        },
+        "ct_src_dport_ltm": {
+            "mi_score": 0.1438061172156977,
+            "xgb_score": 0.0182185098528862,
+            "combined_score": 0.18205187659586583
+        },
+        "ct_dst_sport_ltm": {
+            "mi_score": 0.17981909471908497,
+            "xgb_score": 0.030409930273890495,
+            "combined_score": 0.23728274855644488
+        },
+        "is_ftp_login": {
+            "mi_score": 0.0,
+            "xgb_score": 0.0,
+            "combined_score": 0.0
+        },
+        "ct_ftp_cmd": {
+            "mi_score": 0.0,
+            "xgb_score": 0.0,
+            "combined_score": 0.0
+        },
+        "ct_flw_http_mthd": {
+            "mi_score": 0.0,
+            "xgb_score": 0.00046758080134168267,
+            "combined_score": 0.0005908409948460758
+        },
+        "is_sm_ips_ports": {
+            "mi_score": 0.012120485331861497,
+            "xgb_score": 0.014877695590257645,
+            "combined_score": 0.03220331382955194
+        },
+        "proto": {
+            "mi_score": 0.14072874915682831,
+            "xgb_score": 0.030279025435447693,
+            "combined_score": 0.19388853032074205
+        },
+        "service": {
+            "mi_score": 0.04703665702810578,
+            "xgb_score": 0.04755155369639397,
+            "combined_score": 0.11210312630053286
+        },
+        "state": {
+            "mi_score": 0.1872938011304497,
+            "xgb_score": 0.007731069810688496,
+            "combined_score": 0.2168914994578145
+        }
+    },
+    "input_dim": 30
+}
