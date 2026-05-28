@@ -5,8 +5,8 @@ from dataclasses import dataclass, field
 class ModelConfig:
     # Data paths
     _workspace_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    train_path: str = os.path.join(_workspace_dir, "UNSW_NB15_training-set.parquet")
-    test_path: str = os.path.join(_workspace_dir, "UNSW_NB15_testing-set.parquet")
+    train_path: str = os.path.join(_workspace_dir, "data", "UNSW_NB15_training-set.parquet")
+    test_path: str = os.path.join(_workspace_dir, "data", "UNSW_NB15_testing-set.parquet")
     results_dir: str = os.path.join(_workspace_dir, "results")
     
     # Preprocessing & Features

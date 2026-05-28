@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hybrid IDS Dashboard | CNN + Transformer + XGBoost</title>
+    <title>Hybrid IDS Dashboard | CNN + FT-Transformer + XGBoost</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -25,7 +25,7 @@
         </ul>
         <div class="sidebar-footer">
             <p>Major Project v1.0</p>
-            <p>CNN+Tr+XGB IDS Model</p>
+            <p>CNN+FT-Tr+XGB Model</p>
         </div>
     </div>
 
@@ -34,7 +34,7 @@
         <header>
             <div class="header-title">
                 <h1 id="page-title">Security Overview</h1>
-                <p id="page-subtitle">Real-time status of deep hybrid CNN + Transformer + XGBoost IDS model.</p>
+                <p id="page-subtitle">Real-time status of deep hybrid CNN + FT-Transformer + XGBoost IDS model.</p>
             </div>
             <div class="status-badge" id="model-status-badge">
                 <div class="dot"></div>
@@ -82,13 +82,24 @@
             <div class="row">
                 <div class="col-6">
                     <div class="glass-card">
-                        <div class="glass-card-title">Hybrid Model Confusion Matrix</div>
+                        <div class="glass-card-title">Binary Confusion Matrix (Normal vs. Attack)</div>
                         <div class="plot-container">
                             <img src="" id="confusion-matrix-img" class="plot-img" alt="Confusion Matrix plot will load here once trained.">
                         </div>
                     </div>
                 </div>
                 <div class="col-6">
+                    <div class="glass-card">
+                        <div class="glass-card-title">Multi-class Confusion Matrix (10 Categories)</div>
+                        <div class="plot-container">
+                            <img src="" id="confusion-matrix-multiclass-img" class="plot-img" alt="Multi-class Confusion Matrix plot will load here once trained.">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
                     <div class="glass-card">
                         <div class="glass-card-title">ROC Curves Comparison</div>
                         <div class="plot-container">
@@ -126,7 +137,7 @@
             <div class="glass-card">
                 <div class="glass-card-title">Model Pipeline Execution</div>
                 <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-                    Trigger the full hybrid pipeline: loads UNSW-NB15 dataset, cleans/scales, applies SMOTE to address class imbalance, extracts deep sequential dependencies using PyTorch 1D CNN + Multi-head self-attention Transformer, generates deep embedding vectors, and trains the final XGBoost classifier.
+                    Trigger the full hybrid pipeline: loads UNSW-NB15 dataset, cleans/scales, applies SMOTE to address class imbalance, extracts deep sequential dependencies using PyTorch 1D CNN + Feature Tokenizer + Multi-head self-attention Transformer (FT-Transformer), generates deep embedding vectors, and trains the final XGBoost classifier.
                 </p>
                 <div style="margin-bottom: 1.5rem;">
                     <button class="btn btn-primary" id="btn-start-train"><i class="fa-solid fa-play"></i> Run Training Pipeline</button>
@@ -157,7 +168,7 @@
             </div>
 
             <div class="glass-card" id="loss-curves-card" style="display:none;">
-                <div class="glass-card-title">CNN-Transformer Training Loss</div>
+                <div class="glass-card-title">CNN+FT-Transformer Training Loss</div>
                 <div class="plot-container">
                     <img src="" id="loss-curves-img" class="plot-img" alt="Loss curves will load here.">
                 </div>
@@ -246,6 +257,16 @@
                         </div>
                     </div>
                 </div>
+                
+                <!-- Diagnostic & Advisory Alert Section -->
+                <div class="row" id="predict-advisory-row" style="display: none; margin-top: 1.5rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                    <div class="col-12" style="flex: 2; min-width: 100%;">
+                        <div class="glass-card-title" style="margin-bottom: 0.8rem;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> Diagnostic & Prevention Advisory</div>
+                        <div id="predict-advisory-content" style="padding: 1.25rem; border-radius: 12px; border: 1px solid rgba(239,68,68,0.25); border-left: 5px solid var(--danger); background: rgba(239, 68, 68, 0.05); color: var(--text-primary);">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -257,9 +278,13 @@
                     Paste a JSON array containing multiple flow packets (with matching UNSW-NB15 schema) to inspect them in batch.
                 </p>
                 
-                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
-                    <button class="btn btn-secondary" onclick="loadBatchPreset('normal_batch')">Load Batch: Normal Flows</button>
-                    <button class="btn btn-secondary" onclick="loadBatchPreset('mixed_batch')">Load Batch: Mixed Traffic</button>
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('normal_batch')"><i class="fa-solid fa-circle-check" style="color:var(--success); margin-right: 5px;"></i> Normal Flows</button>
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('dos_flood_batch')"><i class="fa-solid fa-cloud-bolt" style="color:#f87171; margin-right: 5px;"></i> DoS Flood</button>
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('exploit_fuzz_batch')"><i class="fa-solid fa-bug" style="color:#fbbf24; margin-right: 5px;"></i> Exploits & Fuzzers</button>
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('scanning_recon_batch')"><i class="fa-solid fa-magnifying-glass" style="color:#22d3ee; margin-right: 5px;"></i> Scanning & Recon</button>
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('malware_spread_batch')"><i class="fa-solid fa-virus" style="color:#a3e635; margin-right: 5px;"></i> Worms & Backdoors</button>
+                    <button class="btn btn-secondary" onclick="loadBatchPreset('complex_mixed_batch')"><i class="fa-solid fa-network-wired" style="color:#c084fc; margin-right: 5px;"></i> Complex Mixed Traffic</button>
                 </div>
                 
                 <div class="form-group" style="margin-bottom: 1.5rem;">
@@ -305,6 +330,16 @@
                         </tbody>
                     </table>
                 </div>
+                
+                <!-- Batch Diagnostic & Advisory Alert Section -->
+                <div class="row" id="batch-advisory-row" style="display: none; margin-top: 1.5rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                    <div class="col-12" style="flex: 2; min-width: 100%;">
+                        <div class="glass-card-title" style="margin-bottom: 0.8rem;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> Detected Threat Profiles: Diagnostics & Prevention Advisories</div>
+                        <div id="batch-advisory-content" style="display: flex; flex-direction: column; gap: 15px;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -313,7 +348,7 @@
             <div class="glass-card">
                 <div class="glass-card-title">Baseline Comparison Strategy</div>
                 <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-                    In order to demonstrate the performance gain of our <strong>CNN + Transformer + XGBoost Hybrid Model</strong>, we train it side-by-side with three baseline architectures on identical dataset features. This highlights the effectiveness of using a 1D CNN for local feature pattern extraction coupled with Multi-Head Self-Attention layers before classification boosting.
+                    In order to demonstrate the performance gain of our <strong>CNN + FT-Transformer + XGBoost Hybrid Model</strong>, we train it side-by-side with three baseline architectures on identical dataset features. This highlights the effectiveness of using a 1D CNN for local feature pattern extraction coupled with Feature Tokenizer and Multi-Head Self-Attention layers before classification boosting.
                 </p>
                 
                 <div style="overflow-x: auto; margin-bottom: 2rem;">
@@ -352,7 +387,7 @@
                             <h4 style="margin-bottom: 10px; color: var(--secondary);"><i class="fa-solid fa-lightbulb"></i> Key Advantage: Deep Embeddings</h4>
                             <p style="font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary);">
                                 <strong>Why does the Hybrid model outperform Standalone classifiers?</strong><br>
-                                Tabular network packet data typically contains non-linear overlaps. Raw classifiers like Standalone Random Forest and XGBoost treat features as independent. By inserting 1D convolutions and Multi-Head attention layers, the model maps the sequence of inputs into a highly structured <strong>64-dimensional deep embedding space</strong> where normal and malicious packets are cleanly separable. XGBoost then acts as a robust final boundary classifier, maximizing generalization and reducing false alarms.
+                                Tabular network packet data typically contains non-linear overlaps. Raw classifiers like Standalone Random Forest and XGBoost treat features as independent. By inserting 1D convolutions, Feature Tokenizer, and Multi-Head attention layers, the model maps the sequence of inputs into a highly structured <strong>64-dimensional deep embedding space</strong> where normal and malicious packets are cleanly separable. XGBoost then acts as a robust final boundary classifier, maximizing generalization and reducing false alarms.
                             </p>
                         </div>
                     </div>
@@ -399,7 +434,7 @@ Response:
   "logs": [
     "Loading datasets...",
     "Preprocessing and scaling features...",
-    "Training CNN-Transformer encoder..."
+    "Training CNN+FT-Transformer encoder..."
   ],
   "error_message": ""
 }</code></pre>

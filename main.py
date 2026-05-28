@@ -20,5 +20,5 @@ if __name__ == "__main__":
         
     elif args.mode == "test":
         print("Running E2E Integration Tests...")
-        from test_api import run_integration_tests
+        from tests_ids.test_api import run_integration_tests
         run_integration_tests()

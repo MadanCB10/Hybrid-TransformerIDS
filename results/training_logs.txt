@@ -1,14 +1,24 @@
 Starting hybrid model training pipeline...
 Splitting train data into training (10859) and validation (2715)
 Downsampling PyTorch NN training subset to 8000 samples.
-Initializing CNN-Transformer Architecture...
-Training CNN-Transformer encoder for 5 epochs...
-Epoch 1/5 | Train Loss: 0.6005 | Train Acc: 0.6374 | Val Loss: 0.3351 | Val Acc: 0.8589
-Epoch 2/5 | Train Loss: 0.3295 | Train Acc: 0.8458 | Val Loss: 0.2560 | Val Acc: 0.8626
-Epoch 3/5 | Train Loss: 0.2772 | Train Acc: 0.8624 | Val Loss: 0.2579 | Val Acc: 0.8656
-Epoch 4/5 | Train Loss: 0.2688 | Train Acc: 0.8671 | Val Loss: 0.2401 | Val Acc: 0.8696
-Epoch 5/5 | Train Loss: 0.2473 | Train Acc: 0.8756 | Val Loss: 0.2230 | Val Acc: 0.8880
-Extracting deep feature embeddings using trained CNN-Transformer encoder...
+Initializing CNN+FT-Transformer Architecture...
+Training CNN+FT-Transformer encoder for 15 epochs...
+Epoch 1/15 | Train Loss: 0.3966 | Train Acc: 0.8027 | Val Loss: 0.2390 | Val Acc: 0.8899
+Epoch 2/15 | Train Loss: 0.2270 | Train Acc: 0.8879 | Val Loss: 0.2090 | Val Acc: 0.8910
+Epoch 3/15 | Train Loss: 0.2062 | Train Acc: 0.8862 | Val Loss: 0.2378 | Val Acc: 0.8866
+Epoch 4/15 | Train Loss: 0.1970 | Train Acc: 0.8945 | Val Loss: 0.2016 | Val Acc: 0.8998
+Epoch 5/15 | Train Loss: 0.1952 | Train Acc: 0.8999 | Val Loss: 0.1966 | Val Acc: 0.8924
+Epoch 6/15 | Train Loss: 0.1885 | Train Acc: 0.9011 | Val Loss: 0.1961 | Val Acc: 0.8884
+Epoch 7/15 | Train Loss: 0.1828 | Train Acc: 0.8992 | Val Loss: 0.1857 | Val Acc: 0.9035
+Epoch 8/15 | Train Loss: 0.1850 | Train Acc: 0.8952 | Val Loss: 0.1818 | Val Acc: 0.8998
+Epoch 9/15 | Train Loss: 0.1833 | Train Acc: 0.8961 | Val Loss: 0.1839 | Val Acc: 0.8972
+Epoch 10/15 | Train Loss: 0.1805 | Train Acc: 0.9010 | Val Loss: 0.1779 | Val Acc: 0.8987
+Epoch 11/15 | Train Loss: 0.1822 | Train Acc: 0.8979 | Val Loss: 0.1829 | Val Acc: 0.8906
+Epoch 12/15 | Train Loss: 0.1719 | Train Acc: 0.8996 | Val Loss: 0.1853 | Val Acc: 0.8958
+Epoch 13/15 | Train Loss: 0.1710 | Train Acc: 0.9008 | Val Loss: 0.1788 | Val Acc: 0.9068
+Epoch 14/15 | Train Loss: 0.1722 | Train Acc: 0.9005 | Val Loss: 0.1767 | Val Acc: 0.8994
+Epoch 15/15 | Train Loss: 0.1729 | Train Acc: 0.9005 | Val Loss: 0.1825 | Val Acc: 0.8943
+Extracting deep feature embeddings using trained CNN+FT-Transformer encoder...
 Extracted embeddings shape: (13574, 64)
 Training secondary multi-class XGBoost classifier for specific attack categories...
 Training secondary multi-class XGBoost classifier with balanced class weights...

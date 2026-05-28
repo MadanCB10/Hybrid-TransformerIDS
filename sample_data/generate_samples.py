@@ -2,7 +2,7 @@ import os
 import pandas as pd
 import numpy as np
 
-def generate_unsw_samples(output_dir, num_train=1000, num_test=400):
+def generate_unsw_samples(output_dir, num_train=1000, num_test=400, train_filename='UNSW_NB15_training-set.parquet', test_filename='UNSW_NB15_testing-set.parquet'):
     os.makedirs(output_dir, exist_ok=True)
     
     np.random.seed(42)
@@ -91,11 +91,18 @@ def generate_unsw_samples(output_dir, num_train=1000, num_test=400):
     train_df = make_dataset(num_train)
     test_df = make_dataset(num_test)
     
-    train_path = os.path.join(output_dir, 'UNSW_NB15_training-set.csv')
-    test_path = os.path.join(output_dir, 'UNSW_NB15_testing-set.csv')
+    train_path = os.path.join(output_dir, train_filename)
+    test_path = os.path.join(output_dir, test_filename)
     
-    train_df.to_csv(train_path, index=False)
-    test_df.to_csv(test_path, index=False)
+    if train_path.endswith('.parquet'):
+        train_df.to_parquet(train_path, index=False)
+    else:
+        train_df.to_csv(train_path, index=False)
+        
+    if test_path.endswith('.parquet'):
+        test_df.to_parquet(test_path, index=False)
+    else:
+        test_df.to_csv(test_path, index=False)
     
     print(f"Generated synthetic training set: {train_path} ({num_train} rows)")
     print(f"Generated synthetic testing set: {test_path} ({num_test} rows)")

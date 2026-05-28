@@ -1,4 +1,8 @@
 import os
+import sys
+# Ensure project root is in python path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import pandas as pd
 import numpy as np
 import pickle
@@ -14,17 +18,17 @@ def main():
     config = ModelConfig()
     
     # Load models
-    preprocessor = Preprocessor.load("results/preprocessor.pkl")
-    selector = HybridFeatureSelector.load("results/feature_selector.pkl")
+    preprocessor = Preprocessor.load(os.path.join(config.results_dir, "preprocessor.pkl"))
+    selector = HybridFeatureSelector.load(os.path.join(config.results_dir, "feature_selector.pkl"))
     
-    with open("results/metadata.json", "r") as f:
+    with open(os.path.join(config.results_dir, "metadata.json"), "r") as f:
         meta = json.load(f)
     input_dim = meta["input_dim"]
     
-    trainer = HybridTrainer(config).load("results", input_dim=input_dim)
+    trainer = HybridTrainer(config).load(config.results_dir, input_dim=input_dim)
     
     # Load test data
-    test_df = pd.read_parquet("UNSW_NB15_testing-set.parquet")
+    test_df = pd.read_parquet(config.test_path)
     test_df.columns = test_df.columns.str.strip()
     
     # Run fully vectorized preprocessing & prediction
@@ -80,7 +84,7 @@ def main():
             break
             
     # Save the presets as a JSON file
-    output_path = "results/verified_presets.json"
+    output_path = os.path.join(config.results_dir, "verified_presets.json")
     with open(output_path, "w") as f:
         json.dump(representatives, f, indent=4)
         

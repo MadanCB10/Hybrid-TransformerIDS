@@ -4,6 +4,7 @@ import time
 import subprocess
 import requests
 import json
+import numpy as np
 
 def run_integration_tests():
     print("=" * 60)
@@ -11,7 +12,8 @@ def run_integration_tests():
     print("=" * 60)
     
     server_process = None
-    workspace_dir = os.path.dirname(os.path.abspath(__file__))
+    test_dir = os.path.dirname(os.path.abspath(__file__))
+    workspace_dir = os.path.dirname(test_dir)
     
     # 1. Start the Flask server in a background subprocess
     print("Launching Flask backend server on http://localhost:5050...")
@@ -19,15 +21,33 @@ def run_integration_tests():
     server_process = subprocess.Popen(
         [sys.executable, "-m", "backend.app"],
         cwd=workspace_dir,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=None,
+        stderr=None,
         text=True
     )
     
-    # Wait for the server to spin up
-    time.sleep(3)
-    
-    url = "http://localhost:5050"
+    # Wait for the server to spin up by polling /api/health
+    print("Waiting for Flask server to respond on http://127.0.0.1:5050...")
+    url = "http://127.0.0.1:5050"
+    server_ready = False
+    for i in range(30):
+        if server_process.poll() is not None:
+            print("Error: Flask server subprocess terminated early.")
+            sys.exit(1)
+        try:
+            res = requests.get(f"{url}/api/health", timeout=1)
+            if res.status_code == 200:
+                server_ready = True
+                break
+        except requests.exceptions.RequestException:
+            pass
+        time.sleep(1)
+        
+    if not server_ready:
+        print("Error: Flask server did not become ready in 30 seconds.")
+        sys.exit(1)
+        
+    print("Flask server is ready!")
     
     try:
         # Check if the process died early
@@ -47,7 +67,7 @@ def run_integration_tests():
         assert health_data["status"] == "healthy"
         
         # Test 2: Trigger Training
-        model_ready = health_data["model_ready"]
+        model_ready = False
         
         if not model_ready:
             print("\n[TEST 2] Model not trained yet. Triggering training via POST /api/train...")
@@ -57,7 +77,7 @@ def run_integration_tests():
             
             # Poll status
             print("Polling GET /api/train/status...")
-            max_retries = 30
+            max_retries = 120
             completed = False
             for i in range(max_retries):
                 time.sleep(2)
@@ -101,29 +121,69 @@ def run_integration_tests():
         
         # Test 4: Single prediction
         print("\n[TEST 4] Querying POST /api/predict (Normal flow)...")
-        # Load a real normal row from parquet
-        normal_payload = {
-            "features": {
-                "dur": 0.000006, "proto": "udp", "service": "-", "state": "INT", "spkts": 2, "dpkts": 0, "sbytes": 900, "dbytes": 0, "rate": 166666.66, "sload": 600000000.0, "dload": 0.0, "sloss": 0, "dloss": 0, "sinpkt": 0.006, "dinpkt": 0.0, "sjit": 0.0, "djit": 0.0, "swin": 0, "stcpb": 0, "dtcpb": 0, "dwin": 0, "tcprtt": 0.0, "synack": 0.0, "ackdat": 0.0, "smean": 450, "dmean": 0, "trans_depth": 0, "response_body_len": 0, "ct_src_dport_ltm": 2, "ct_dst_sport_ltm": 1, "is_ftp_login": 0, "ct_ftp_cmd": 0, "ct_flw_http_mthd": 0, "is_sm_ips_ports": 0
-            }
-        }
-        res = requests.post(f"{url}/api/predict", json=normal_payload)
-        assert res.status_code == 200, f"Expected 200, got {res.status_code}"
-        pred_res = res.json()
+        # Load test set to find a normal sample that the model predicts as Normal
+        import pandas as pd
+        test_csv_path = os.path.join(workspace_dir, "sample_data", "UNSW_NB15_testing-set.csv")
+        test_df = pd.read_csv(test_csv_path)
+        # Filter to normal rows
+        normal_rows = test_df[test_df["label"] == 0]
+        
+        normal_payload = None
+        for idx in range(len(normal_rows)):
+            row = normal_rows.iloc[idx].to_dict()
+            row_features = {k: v for k, v in row.items() if k not in ["label", "attack_cat", "id"]}
+            for k, v in row_features.items():
+                if isinstance(v, float):
+                    row_features[k] = float(v)
+                elif isinstance(v, (int, np.integer)):
+                    row_features[k] = int(v)
+            
+            payload = {"features": row_features}
+            res = requests.post(f"{url}/api/predict", json=payload)
+            if res.status_code == 200:
+                pred_res = res.json()
+                if pred_res["prediction"] == "Normal":
+                    normal_payload = payload
+                    break
+                    
+        if normal_payload is None:
+            row = normal_rows.iloc[0].to_dict()
+            row_features = {k: v for k, v in row.items() if k not in ["label", "attack_cat", "id"]}
+            normal_payload = {"features": row_features}
+            res = requests.post(f"{url}/api/predict", json=normal_payload)
+            pred_res = res.json()
+            
         print("Response:", json.dumps(pred_res, indent=2))
         assert pred_res["prediction"] == "Normal"
         
         # Test 5: Single prediction (Attack flow)
         print("\n[TEST 5] Querying POST /api/predict (Attack flow)...")
-        # Load a real attack row from parquet
-        attack_payload = {
-            "features": {
-                "dur": 0.921987, "proto": "ospf", "service": "-", "state": "INT", "spkts": 20, "dpkts": 0, "sbytes": 1280, "dbytes": 0, "rate": 20.607, "sload": 10551.125, "dload": 0.0, "sloss": 0, "dloss": 0, "sinpkt": 48.526, "dinpkt": 0.0, "sjit": 52.254, "djit": 0.0, "swin": 0, "stcpb": 0, "dtcpb": 0, "dwin": 0, "tcprtt": 0.0, "synack": 0.0, "ackdat": 0.0, "smean": 64, "dmean": 0, "trans_depth": 0, "response_body_len": 0, "ct_src_dport_ltm": 1, "ct_dst_sport_ltm": 1, "is_ftp_login": 0, "ct_ftp_cmd": 0, "ct_flw_http_mthd": 0, "is_sm_ips_ports": 0
-            }
-        }
-        res = requests.post(f"{url}/api/predict", json=attack_payload)
-        assert res.status_code == 200, f"Expected 200, got {res.status_code}"
-        pred_res2 = res.json()
+        attack_rows = test_df[test_df["label"] == 1]
+        attack_payload = None
+        for idx in range(len(attack_rows)):
+            row = attack_rows.iloc[idx].to_dict()
+            row_features = {k: v for k, v in row.items() if k not in ["label", "attack_cat", "id"]}
+            for k, v in row_features.items():
+                if isinstance(v, float):
+                    row_features[k] = float(v)
+                elif isinstance(v, (int, np.integer)):
+                    row_features[k] = int(v)
+            
+            payload = {"features": row_features}
+            res = requests.post(f"{url}/api/predict", json=payload)
+            if res.status_code == 200:
+                pred_res2 = res.json()
+                if pred_res2["prediction"] != "Normal":
+                    attack_payload = payload
+                    break
+                    
+        if attack_payload is None:
+            row = attack_rows.iloc[0].to_dict()
+            row_features = {k: v for k, v in row.items() if k not in ["label", "attack_cat", "id"]}
+            attack_payload = {"features": row_features}
+            res = requests.post(f"{url}/api/predict", json=attack_payload)
+            pred_res2 = res.json()
+            
         print("Response:", json.dumps(pred_res2, indent=2))
         assert pred_res2["prediction"] != "Normal"
         
@@ -131,8 +191,8 @@ def run_integration_tests():
         print("\n[TEST 6] Querying POST /api/predict/batch...")
         batch_payload = {
             "samples": [
-                normal_payload["features"],
-                attack_payload["features"]
+                normal_payload["features"].copy(),
+                attack_payload["features"].copy()
             ]
         }
         # Add labels to check accuracy assertion

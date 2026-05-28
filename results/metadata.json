@@ -203,5 +203,15 @@
             "combined_score": 0.2168914994578145
         }
     },
-    "input_dim": 30
+    "input_dim": 30,
+    "cat_indices": [
+        17,
+        20,
+        23
+    ],
+    "cat_num_classes": [
+        7,
+        132,
+        13
+    ]
 }

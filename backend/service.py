@@ -70,6 +70,14 @@ class PipelineService:
                     self.trainer = HybridTrainer(self.config)
                     self.trainer.load(self.config.results_dir, input_dim=input_dim)
                     
+                    # Load training logs if they exist
+                    logs_path = os.path.join(self.config.results_dir, "training_logs.txt")
+                    if os.path.exists(logs_path):
+                        with open(logs_path, "r") as log_f:
+                            self.logs = log_f.read().splitlines()
+                    else:
+                        self.logs = ["Pre-trained models loaded successfully from disk."]
+                    
                     self.status = "completed"
                     self.progress_percent = 100
                     print("Pre-trained models loaded successfully.")
@@ -107,7 +115,7 @@ class PipelineService:
                     self.progress_percent = 25
                 elif "Running hybrid feature selection" in message:
                     self.progress_percent = 40
-                elif "Training CNN-Transformer encoder" in message:
+                elif "Training CNN+FT-Transformer encoder" in message:
                     self.progress_percent = 55
                 elif "Extracting deep feature embeddings" in message:
                     self.progress_percent = 80
@@ -123,6 +131,15 @@ class PipelineService:
             
             # Let's run training
             on_log("Loading datasets...")
+            if not os.path.exists(self.config.train_path) or not os.path.exists(self.config.test_path):
+                on_log("Data files not found. Generating sample data...")
+                from sample_data.generate_samples import generate_unsw_samples
+                generate_unsw_samples(
+                    os.path.dirname(self.config.train_path),
+                    train_filename=os.path.basename(self.config.train_path),
+                    test_filename=os.path.basename(self.config.test_path)
+                )
+                
             from core.data_loader import DataLoader
             loader = DataLoader(self.config.train_path, self.config.test_path)
             train_df, test_df = loader.load_data()
@@ -151,9 +168,24 @@ class PipelineService:
             X_train_arr = X_train_selected.values
             X_test_arr = X_test_selected.values
             
-            on_log("Training CNN-Transformer encoder...")
+            # Extract categorical details for Feature Tokenizer (FT-Transformer)
+            cat_indices = []
+            cat_num_classes = []
+            for idx, col in enumerate(selector.selected_features):
+                if col in preprocessor.cat_cols:
+                    cat_indices.append(idx)
+                    cat_num_classes.append(len(preprocessor.label_mappings[col]) + 1)
+
+            on_log("Training CNN+FT-Transformer encoder...")
             trainer = HybridTrainer(self.config)
-            trainer.train(X_train_arr, y_train, y_attack_cat=y_train_attack_cat, status_callback=on_log)
+            trainer.train(
+                X_train_arr,
+                y_train,
+                y_attack_cat=y_train_attack_cat,
+                status_callback=on_log,
+                cat_indices=cat_indices,
+                cat_num_classes=cat_num_classes
+            )
             trainer.save(self.config.results_dir)
             
             on_log("Evaluating model performance & running baseline comparisons...")
@@ -164,7 +196,9 @@ class PipelineService:
             metadata = {
                 "selected_features": selector.selected_features,
                 "feature_scores": selector.feature_scores,
-                "input_dim": int(self.config.num_features)
+                "input_dim": int(self.config.num_features),
+                "cat_indices": cat_indices,
+                "cat_num_classes": cat_num_classes
             }
             with open(os.path.join(self.config.results_dir, "metadata.json"), "w") as f:
                 json.dump(metadata, f, indent=4)
@@ -178,6 +212,15 @@ class PipelineService:
             hybrid_metrics = comparisons["Hybrid_CNN_Transformer_XGBoost"]
             cm_data = hybrid_metrics["confusion_matrix"]
             visualiser.plot_confusion_matrix(cm_data["tn"], cm_data["fp"], cm_data["fn"], cm_data["tp"])
+            
+            # Plot multi-class confusion matrix
+            on_log("Generating multi-class confusion matrix...")
+            binary_preds = trainer.predict(X_test_arr)
+            attack_preds = trainer.predict_attack_cat(X_test_arr)
+            final_preds = np.where(binary_preds == 0, 0, attack_preds)
+            classes = [preprocessor.attack_cat_inverse_mapping[i] for i in range(len(preprocessor.attack_cat_inverse_mapping))]
+            visualiser.plot_multiclass_confusion_matrix(y_test_attack_cat, final_preds, classes)
+            
             visualiser.plot_metrics_comparison(comparisons)
             
             # ROC Curves data
@@ -199,7 +242,7 @@ class PipelineService:
             roc_data["Standalone CNN-Transformer"] = (y_test, nn_probs)
             
             hybrid_probs = trainer.predict_proba(X_test_arr)[:, 1]
-            roc_data["Hybrid Model (Ours)"] = (y_test, hybrid_probs)
+            roc_data["Hybrid CNN+FT-Transformer+XGB (Ours)"] = (y_test, hybrid_probs)
             
             visualiser.plot_roc_curves(roc_data)
             

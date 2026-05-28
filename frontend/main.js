@@ -27,7 +27,7 @@ function switchTab(tabId) {
         
         // Update header titles
         const titles = {
-            overview: ["Security Overview", "Real-time status of deep hybrid CNN + Transformer + XGBoost IDS model."],
+            overview: ["Security Overview", "Real-time status of deep hybrid CNN + FT-Transformer + XGBoost IDS model."],
             training: ["Pipeline Training", "Execute the modular machine learning pipeline and monitor status."],
             predict: ["Inference Engine", "Run single real-time network flow packets classification."],
             batch: ["Batch Intrusion Inspection", "Inspect multiple network traffic logs simultaneously."],
@@ -51,6 +51,7 @@ async function checkModelStatus() {
         
         if (modelStatus === "completed") {
             loadDashboardData();
+            fetchTrainingStatusOnce();
             if (pollingInterval) {
                 clearInterval(pollingInterval);
                 pollingInterval = null;
@@ -61,6 +62,29 @@ async function checkModelStatus() {
     } catch (err) {
         console.error("Failed to fetch health status:", err);
         updateStatusBadge("error");
+    }
+}
+
+async function fetchTrainingStatusOnce() {
+    try {
+        const res = await fetch(`${API_URL}/api/train/status`);
+        const data = await res.json();
+        
+        // Update terminal logs
+        const terminal = document.getElementById("terminal-logs");
+        if (terminal && data.logs) {
+            terminal.innerHTML = data.logs.join("<br>");
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+        
+        // Update progress bar
+        const percent = data.progress_percent;
+        const progressText = document.getElementById("train-progress-text");
+        const progressBar = document.getElementById("train-progress-bar");
+        if (progressText) progressText.innerText = `${percent}%`;
+        if (progressBar) progressBar.style.width = `${percent}%`;
+    } catch (err) {
+        console.error("Error fetching training status once:", err);
     }
 }
 
@@ -124,7 +148,7 @@ function startPollingStatus() {
 
 // 3. Trigger Training Pipeline
 document.getElementById("btn-start-train").addEventListener("click", async () => {
-    if (confirm("Triggering training will train the CNN-Transformer + XGBoost model and all baselines. Proceed?")) {
+    if (confirm("Triggering training will train the CNN + FT-Transformer + XGBoost model and all baselines. Proceed?")) {
         try {
             const res = await fetch(`${API_URL}/api/train`, { method: "POST" });
             const data = await res.json();
@@ -160,6 +184,7 @@ async function loadDashboardData() {
         // Update images (using cache buster)
         const ts = Date.now();
         document.getElementById("confusion-matrix-img").src = `/results/confusion_matrix.png?t=${ts}`;
+        document.getElementById("confusion-matrix-multiclass-img").src = `/results/confusion_matrix_multiclass.png?t=${ts}`;
         document.getElementById("roc-curves-img").src = `/results/roc_curves.png?t=${ts}`;
         document.getElementById("metrics-comparison-img").src = `/results/metrics_comparison.png?t=${ts}`;
         document.getElementById("loss-curves-img").src = `/results/loss_curves.png?t=${ts}`;
@@ -201,8 +226,8 @@ function populateComparisonsTable(comparisons) {
     
     Object.keys(comparisons).forEach(modelName => {
         const m = comparisons[modelName];
-        const formattedName = modelName.replace(/_/g, " ");
         const isHybrid = modelName === "Hybrid_CNN_Transformer_XGBoost";
+        const formattedName = isHybrid ? "Hybrid CNN + FT-Transformer + XGBoost" : modelName.replace(/_/g, " ");
         
         const row = `
             <tr style="${isHybrid ? 'background: rgba(99, 102, 241, 0.1); font-weight: 600;' : ''}">
@@ -282,6 +307,81 @@ function generatePredictionInputs(featuresList) {
         container.appendChild(formGroup);
     });
 }
+
+const ATTACK_ADVISORIES = {
+    "Analysis": {
+        cause: "Web application probing, port scanning, or HTML directory scraping attempting to discover system vulnerabilities.",
+        prevention: [
+            "Deploy a Web Application Firewall (WAF) to inspect and filter out automated scanning requests.",
+            "Implement rate-limiting controls on APIs and web services to block rapid requests.",
+            "Disable directory indexing on web servers and hide generic server signature footers."
+        ]
+    },
+    "Backdoor": {
+        cause: "Covert remote access mechanism bypasses standard authentication checkpoints, potentially established via malware.",
+        prevention: [
+            "Implement strict network micro-segmentation to isolate system sub-networks.",
+            "Utilize Endpoint Detection & Response (EDR) agents to detect unauthorized listening processes.",
+            "Regularly audit active administrator privileges, authorized keys, and persistent login sessions."
+        ]
+    },
+    "DoS": {
+        cause: "High-volume resource exhaustion attempt (e.g. TCP SYN flood, UDP flood) aimed at causing application downtime.",
+        prevention: [
+            "Integrate a scalable DDoS protection service (e.g., Cloudflare, AWS Shield) at the DNS level.",
+            "Optimize OS network settings (enable TCP SYN cookies, reduce connection timeout thresholds).",
+            "Establish rate limits on connection requests per source IP block on edge routers."
+        ]
+    },
+    "Exploits": {
+        cause: "Exploitation of a known software vulnerability or security loophole to execute unauthorized instructions.",
+        prevention: [
+            "Implement automated patch management systems to keep all operating systems and software updated.",
+            "Perform vulnerability scans periodically to identify unpatched services or dependencies.",
+            "Configure a signature-updating network intrusion prevention system (IPS) to intercept exploit patterns."
+        ]
+    },
+    "Fuzzers": {
+        cause: "Injection of randomized, malformed, or high-volume input values trying to trigger memory crashes (buffer overflows).",
+        prevention: [
+            "Implement robust input parameter validation and size restrictions on all data intake fields.",
+            "Ensure system-level safety options like ASLR (Address Space Layout Randomization) and DEP are enabled.",
+            "Perform static and dynamic application security testing (SAST/DAST) in the development lifecycle."
+        ]
+    },
+    "Generic": {
+        cause: "General or unclassified anomaly representing a signature matching broad baseline intrusion indicators.",
+        prevention: [
+            "Enforce a default-deny firewall posture, closing all ports not explicitly required by business services.",
+            "Routinely inspect traffic anomaly logs to flag departures from standard traffic profiles.",
+            "Deploy behavior-based security information and event management (SIEM) systems."
+        ]
+    },
+    "Reconnaissance": {
+        cause: "Active probes, port sweeps, and mapping utilities attempting to catalog live hosts and running services.",
+        prevention: [
+            "Disable network responses to broadcast ICMP requests and external network scans.",
+            "Set port-scan protection triggers on perimeter firewalls to automatically isolate scanning hosts.",
+            "Use Virtual Private Networks (VPNs) with Multi-Factor Authentication (MFA) to shield network access ports."
+        ]
+    },
+    "Shellcode": {
+        cause: "Injection of machine code payload aiming to seize control of process memory and spawn a root system shell.",
+        prevention: [
+            "Enforce Data Execution Prevention (DEP) to keep the stack and heap memory zones non-executable.",
+            "Execute applications under unprivileged containers or sandbox environments to restrict syscall capabilities.",
+            "Sanitize input commands and strictly configure parameters to prevent shell escape executions."
+        ]
+    },
+    "Worms": {
+        cause: "Self-replicating malware leveraging service vulnerabilities to multiply and infect neighboring network machines.",
+        prevention: [
+            "Block local file-sharing and remote access ports (e.g. 445 SMB, 3389 RDP) across system boundaries.",
+            "Immediately quarantine infected nodes from the production network to prevent lateral spreads.",
+            "Regularly patch operating system protocols and update endpoint antivirus definitions."
+        ]
+    }
+};
 
 // 6. Handle single prediction submit
 document.getElementById("single-predict-form").addEventListener("submit", async (e) => {
@@ -428,6 +528,34 @@ document.getElementById("single-predict-form").addEventListener("submit", async 
             });
         }
         
+        // Render Diagnostic Advisory if it's an Attack
+        const advisoryRow = document.getElementById("predict-advisory-row");
+        const advisoryContent = document.getElementById("predict-advisory-content");
+        if (data.prediction !== "Normal") {
+            const adv = ATTACK_ADVISORIES[data.prediction] || ATTACK_ADVISORIES["Generic"];
+            advisoryRow.style.display = "block";
+            
+            let preventionList = "";
+            adv.prevention.forEach(step => {
+                preventionList += `<li style="margin-bottom: 7px; line-height: 1.5; font-size: 0.88rem;"><i class="fa-solid fa-shield-halved" style="color: var(--success); margin-right: 8px;"></i> ${step}</li>`;
+            });
+            
+            advisoryContent.innerHTML = `
+                <div style="margin-bottom: 0.85rem;">
+                    <strong style="color: var(--text-primary); font-size: 0.95rem;">Threat Description:</strong>
+                    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.5;">${adv.cause}</p>
+                </div>
+                <div>
+                    <strong style="color: var(--text-primary); font-size: 0.95rem;">Recommended Prevention & Mitigation Actions:</strong>
+                    <ul style="list-style: none; padding-left: 0; margin-top: 6px; display: flex; flex-direction: column; gap: 4px;">
+                        ${preventionList}
+                    </ul>
+                </div>
+            `;
+        } else {
+            advisoryRow.style.display = "none";
+        }
+        
         // Scroll to results
         document.getElementById("predict-result-card").scrollIntoView({ behavior: "smooth" });
     } catch (err) {
@@ -542,15 +670,38 @@ function loadPreset(type) {
 // 8. Batch Predictions
 const batchPresets = {
     normal_batch: [
-        { id: 1, dur: 0.02, proto: "udp", service: "dns", state: "CON", spkts: 2, dpkts: 2, sbytes: 120, dbytes: 180, label: 0 },
+        { id: 1, dur: 0.000006, proto: "udp", service: "dns", state: "CON", spkts: 2, dpkts: 2, sbytes: 120, dbytes: 180, label: 0 },
         { id: 2, dur: 0.15, proto: "tcp", service: "http", state: "FIN", spkts: 8, dpkts: 6, sbytes: 540, dbytes: 420, label: 0 },
-        { id: 3, dur: 0.001, proto: "udp", service: "-", state: "INT", spkts: 2, dpkts: 0, sbytes: 60, dbytes: 0, label: 0 }
+        { id: 3, dur: 0.85, proto: "tcp", service: "ssh", state: "CON", spkts: 15, dpkts: 14, sbytes: 1100, dbytes: 980, label: 0 }
     ],
-    mixed_batch: [
-        { id: 1, dur: 0.04, proto: "udp", service: "dns", state: "CON", spkts: 2, dpkts: 2, sbytes: 130, dbytes: 190, label: 0 },
-        { id: 2, dur: 5.2, proto: "tcp", service: "-", state: "INT", spkts: 240, dpkts: 0, sbytes: 180000, dbytes: 0, label: 1 },
-        { id: 3, dur: 0.85, proto: "tcp", service: "ssh", state: "CON", spkts: 15, dpkts: 14, sbytes: 1100, dbytes: 980, label: 0 },
-        { id: 4, dur: 1.1, proto: "tcp", service: "ftp", state: "FIN", spkts: 24, dpkts: 22, sbytes: 2100, dbytes: 1350, label: 1 }
+    dos_flood_batch: [
+        { id: 1, dur: 0.921987, proto: "ospf", service: "-", state: "INT", spkts: 20, dpkts: 0, sbytes: 1280, dbytes: 0, rate: 20.607666, sload: 10551.125, dload: 0.0, sloss: 0, dloss: 0, sinpkt: 48.525635, dinpkt: 0.0, sjit: 52.253803, djit: 0.0, swin: 0, stcpb: 0, dtcpb: 0, dwin: 0, tcprtt: 0.0, synack: 0.0, ackdat: 0.0, smean: 64, dmean: 0, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "DoS" },
+        { id: 2, dur: 8.453678, proto: "unas", service: "smtp", state: "CON", spkts: 115, dpkts: 76, sbytes: 37145, dbytes: 5472, rate: 22445.53006, sload: 4393.425, dload: 647.215, sloss: 5, dloss: 3, sinpkt: 92.99, dinpkt: 47.102, sjit: 5.086, djit: 14.553, swin: 255, stcpb: 17819009, dtcpb: 65126073, dwin: 255, tcprtt: 0.4921, synack: 0.0375, ackdat: 0.0308, smean: 323, dmean: 72, trans_depth: 1, response_body_len: 85, ct_srv_src: 13, ct_state_ttl: 5, ct_dst_ltm: 31, ct_src_dport_ltm: 19, ct_dst_sport_ltm: 28, ct_dst_src_ltm: 36, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, ct_src_ltm: 39, ct_srv_dst: 33, is_sm_ips_ports: 0, label: 1, attack_cat: "DoS" }
+    ],
+    exploit_fuzz_batch: [
+        { id: 1, dur: 0.000009, proto: "sctp", service: "-", state: "INT", spkts: 2, dpkts: 0, sbytes: 104, dbytes: 0, rate: 111111.109, sload: 46222220.0, dload: 0.0, sloss: 0, dloss: 0, sinpkt: 0.009, dinpkt: 0.0, sjit: 0.0, djit: 0.0, swin: 0, stcpb: 0, dtcpb: 0, dwin: 0, tcprtt: 0.0, synack: 0.0, ackdat: 0.0, smean: 52, dmean: 0, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Exploits" },
+        { id: 2, dur: 0.209133, proto: "tcp", service: "http", state: "FIN", spkts: 10, dpkts: 6, sbytes: 508, dbytes: 268, rate: 71.724, sload: 17519.951, dload: 8568.709, sloss: 2, dloss: 1, sinpkt: 21.766, dinpkt: 32.622, sjit: 1139.187, djit: 51.108, swin: 255, stcpb: 3869127034, dtcpb: 1987960674, dwin: 255, tcprtt: 0.066, synack: 0.046, ackdat: 0.020, smean: 51, dmean: 45, trans_depth: 1, response_body_len: 0, ct_src_dport_ltm: 2, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 1, is_sm_ips_ports: 0, label: 1, attack_cat: "Fuzzers" }
+    ],
+    scanning_recon_batch: [
+        { id: 1, dur: 0.674665, proto: "tcp", service: "-", state: "FIN", spkts: 10, dpkts: 8, sbytes: 564, dbytes: 354, rate: 25.197, sload: 6023.73, dload: 3675.89, sloss: 2, dloss: 1, sinpkt: 74.962, dinpkt: 90.628, sjit: 5394.126, djit: 130.206, swin: 255, stcpb: 2485378508, dtcpb: 4071225561, dwin: 255, tcprtt: 0.073, synack: 0.039, ackdat: 0.033, smean: 56, dmean: 44, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Reconnaissance" },
+        { id: 2, dur: 0.000008, proto: "vmtp", service: "-", state: "INT", spkts: 2, dpkts: 0, sbytes: 200, dbytes: 0, rate: 125000.0, sload: 100000000.0, dload: 0.0, sloss: 0, dloss: 0, sinpkt: 0.008, dinpkt: 0.0, sjit: 0.0, djit: 0.0, swin: 0, stcpb: 0, dtcpb: 0, dwin: 0, tcprtt: 0.0, synack: 0.0, ackdat: 0.0, smean: 100, dmean: 0, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Analysis" }
+    ],
+    malware_spread_batch: [
+        { id: 1, dur: 0.237768, proto: "tcp", service: "-", state: "FIN", spkts: 10, dpkts: 8, sbytes: 454, dbytes: 410, rate: 71.498, sload: 13761.313, dload: 12079.001, sloss: 2, dloss: 2, sinpkt: 25.132, dinpkt: 33.073, sjit: 1487.055, djit: 47.179, swin: 255, stcpb: 2995528503, dtcpb: 3425110811, dwin: 255, tcprtt: 0.049, synack: 0.006, ackdat: 0.042, smean: 45, dmean: 51, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Backdoor" },
+        { id: 2, dur: 0.000007, proto: "udp", service: "-", state: "INT", spkts: 2, dpkts: 0, sbytes: 406, dbytes: 0, rate: 142857.14, sload: 232000000.0, dload: 0.0, sloss: 0, dloss: 0, sinpkt: 0.007, dinpkt: 0.0, sjit: 0.0, djit: 0.0, swin: 0, stcpb: 0, dtcpb: 0, dwin: 0, tcprtt: 0.0, synack: 0.0, ackdat: 0.0, smean: 203, dmean: 0, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Shellcode" },
+        { id: 3, dur: 0.678688, proto: "tcp", service: "http", state: "FIN", spkts: 10, dpkts: 6, sbytes: 1306, dbytes: 268, rate: 22.101, sload: 13862.04, dload: 2640.388, sloss: 2, dloss: 1, sinpkt: 71.071, dinpkt: 114.114, sjit: 3585.672, djit: 175.462, swin: 255, stcpb: 94971482, dtcpb: 1211350451, dwin: 255, tcprtt: 0.187, synack: 0.108, ackdat: 0.079, smean: 131, dmean: 45, trans_depth: 1, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 1, is_sm_ips_ports: 0, label: 1, attack_cat: "Worms" }
+    ],
+    complex_mixed_batch: [
+        { id: 1, dur: 0.000006, proto: "udp", service: "dns", state: "CON", spkts: 2, dpkts: 2, sbytes: 120, dbytes: 180, label: 0 },
+        { id: 2, dur: 0.921987, proto: "ospf", service: "-", state: "INT", spkts: 20, dpkts: 0, sbytes: 1280, dbytes: 0, rate: 20.607, sload: 10551.125, dload: 0.0, sloss: 0, dloss: 0, sinpkt: 48.525, dinpkt: 0.0, sjit: 52.253, djit: 0.0, swin: 0, stcpb: 0, dtcpb: 0, dwin: 0, tcprtt: 0.0, synack: 0.0, ackdat: 0.0, smean: 64, dmean: 0, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "DoS" },
+        { id: 3, dur: 0.15, proto: "tcp", service: "http", state: "FIN", spkts: 8, dpkts: 6, sbytes: 540, dbytes: 420, label: 0 },
+        { id: 4, dur: 0.000009, proto: "sctp", service: "-", state: "INT", spkts: 2, dpkts: 0, sbytes: 104, dbytes: 0, rate: 111111.109, sload: 46222220.0, dload: 0.0, sloss: 0, dloss: 0, sinpkt: 0.009, dinpkt: 0.0, sjit: 0.0, djit: 0.0, swin: 0, stcpb: 0, dtcpb: 0, dwin: 0, tcprtt: 0.0, synack: 0.0, ackdat: 0.0, smean: 52, dmean: 0, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Exploits" },
+        { id: 5, dur: 0.85, proto: "tcp", service: "ssh", state: "CON", spkts: 15, dpkts: 14, sbytes: 1100, dbytes: 980, label: 0 },
+        { id: 6, dur: 0.209133, proto: "tcp", service: "http", state: "FIN", spkts: 10, dpkts: 6, sbytes: 508, dbytes: 268, rate: 71.724, sload: 17519.951, dload: 8568.709, sloss: 2, dloss: 1, sinpkt: 21.766, dinpkt: 32.622, sjit: 1139.187, djit: 51.108, swin: 255, stcpb: 3869127034, dtcpb: 1987960674, dwin: 255, tcprtt: 0.066, synack: 0.046, ackdat: 0.020, smean: 51, dmean: 45, trans_depth: 1, response_body_len: 0, ct_src_dport_ltm: 2, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 1, is_sm_ips_ports: 0, label: 1, attack_cat: "Fuzzers" },
+        { id: 7, dur: 0.02, proto: "udp", service: "dns", state: "CON", spkts: 2, dpkts: 2, sbytes: 120, dbytes: 180, label: 0 },
+        { id: 8, dur: 0.674665, proto: "tcp", service: "-", state: "FIN", spkts: 10, dpkts: 8, sbytes: 564, dbytes: 354, rate: 25.197, sload: 6023.73, dload: 3675.89, sloss: 2, dloss: 1, sinpkt: 74.962, dinpkt: 90.628, sjit: 5394.126, djit: 130.206, swin: 255, stcpb: 2485378508, dtcpb: 4071225561, dwin: 255, tcprtt: 0.073, synack: 0.039, ackdat: 0.033, smean: 56, dmean: 44, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Reconnaissance" },
+        { id: 9, dur: 0.237768, proto: "tcp", service: "-", state: "FIN", spkts: 10, dpkts: 8, sbytes: 454, dbytes: 410, rate: 71.498, sload: 13761.313, dload: 12079.001, sloss: 2, dloss: 2, sinpkt: 25.132, dinpkt: 33.073, sjit: 1487.055, djit: 47.179, swin: 255, stcpb: 2995528503, dtcpb: 3425110811, dwin: 255, tcprtt: 0.049, synack: 0.006, ackdat: 0.042, smean: 45, dmean: 51, trans_depth: 0, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 0, is_sm_ips_ports: 0, label: 1, attack_cat: "Backdoor" },
+        { id: 10, dur: 0.678688, proto: "tcp", service: "http", state: "FIN", spkts: 10, dpkts: 6, sbytes: 1306, dbytes: 268, rate: 22.101, sload: 13862.04, dload: 2640.388, sloss: 2, dloss: 1, sinpkt: 71.071, dinpkt: 114.114, sjit: 3585.672, djit: 175.462, swin: 255, stcpb: 94971482, dtcpb: 1211350451, dwin: 255, tcprtt: 0.187, synack: 0.108, ackdat: 0.079, smean: 131, dmean: 45, trans_depth: 1, response_body_len: 0, ct_src_dport_ltm: 1, ct_dst_sport_ltm: 1, is_ftp_login: 0, ct_ftp_cmd: 0, ct_flw_http_mthd: 1, is_sm_ips_ports: 0, label: 1, attack_cat: "Worms" }
     ]
 };
 
@@ -641,6 +792,46 @@ document.getElementById("btn-predict-batch").addEventListener("click", async () 
             `;
             tbody.insertAdjacentHTML("beforeend", row);
         });
+        
+        // Render Batch Threat Advisories
+        const advisoryRow = document.getElementById("batch-advisory-row");
+        const advisoryContent = document.getElementById("batch-advisory-content");
+        
+        // Find unique threat labels predicted in batch (excluding Normal)
+        const uniqueThreats = [...new Set(data.predictions.map(p => p.prediction))].filter(label => label !== "Normal");
+        
+        if (uniqueThreats.length > 0) {
+            advisoryRow.style.display = "block";
+            advisoryContent.innerHTML = "";
+            
+            uniqueThreats.forEach(threat => {
+                const adv = ATTACK_ADVISORIES[threat] || ATTACK_ADVISORIES["Generic"];
+                
+                let preventionList = "";
+                adv.prevention.forEach(step => {
+                    preventionList += `<li style="margin-bottom: 5px; line-height: 1.5; font-size: 0.88rem;"><i class="fa-solid fa-shield-halved" style="color: var(--success); margin-right: 8px;"></i> ${step}</li>`;
+                });
+                
+                const itemHtml = `
+                    <div style="padding: 1rem 1.25rem; border-radius: 12px; border: 1px solid rgba(239,68,68,0.2); border-left: 5px solid var(--danger); background: rgba(255,255,255,0.01); text-align: left;">
+                        <h4 style="margin: 0 0 6px 0; color: #f87171; font-size: 1rem;"><i class="fa-solid fa-triangle-exclamation"></i> Threat Profile: ${threat}</h4>
+                        <div style="margin-bottom: 0.6rem;">
+                            <strong style="font-size: 0.9rem; color: var(--text-primary);">Description:</strong>
+                            <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 2px 0 0 0; line-height: 1.4;">${adv.cause}</p>
+                        </div>
+                        <div>
+                            <strong style="font-size: 0.9rem; color: var(--text-primary);">Defensive Actions:</strong>
+                            <ul style="list-style: none; padding-left: 0; margin-top: 4px; display: flex; flex-direction: column; gap: 2px;">
+                                ${preventionList}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                advisoryContent.insertAdjacentHTML("beforeend", itemHtml);
+            });
+        } else {
+            advisoryRow.style.display = "none";
+        }
         
         // Scroll to results
         document.getElementById("batch-result-card").scrollIntoView({ behavior: "smooth" });

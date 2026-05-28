@@ -29,7 +29,11 @@ def run_pipeline(config_override=None):
     if not os.path.exists(config.train_path) or not os.path.exists(config.test_path):
         print("Data files not found. Generating sample data...")
         from sample_data.generate_samples import generate_unsw_samples
-        generate_unsw_samples(os.path.dirname(config.train_path))
+        generate_unsw_samples(
+            os.path.dirname(config.train_path),
+            train_filename=os.path.basename(config.train_path),
+            test_filename=os.path.basename(config.test_path)
+        )
         
     # 3. Load data
     loader = DataLoader(config.train_path, config.test_path)
@@ -67,9 +71,23 @@ def run_pipeline(config_override=None):
     X_train_arr = X_train_selected.values
     X_test_arr = X_test_selected.values
     
+    # Extract categorical details for Feature Tokenizer (FT-Transformer)
+    cat_indices = []
+    cat_num_classes = []
+    for idx, col in enumerate(selector.selected_features):
+        if col in preprocessor.cat_cols:
+            cat_indices.append(idx)
+            cat_num_classes.append(len(preprocessor.label_mappings[col]) + 1)
+
     # 6. Model Training
     trainer = HybridTrainer(config)
-    trainer.train(X_train_arr, y_train, y_attack_cat=y_train_attack_cat)
+    trainer.train(
+        X_train_arr,
+        y_train,
+        y_attack_cat=y_train_attack_cat,
+        cat_indices=cat_indices,
+        cat_num_classes=cat_num_classes
+    )
     trainer.save(config.results_dir)
     print(f"Hybrid model weights saved to {config.results_dir}")
     
@@ -81,7 +99,9 @@ def run_pipeline(config_override=None):
     metadata = {
         "selected_features": selector.selected_features,
         "feature_scores": selector.feature_scores,
-        "input_dim": int(config.num_features)
+        "input_dim": int(config.num_features),
+        "cat_indices": cat_indices,
+        "cat_num_classes": cat_num_classes
     }
     with open(os.path.join(config.results_dir, "metadata.json"), "w") as f:
         json.dump(metadata, f, indent=4)
@@ -97,6 +117,14 @@ def run_pipeline(config_override=None):
     hybrid_metrics = comparisons["Hybrid_CNN_Transformer_XGBoost"]
     cm_data = hybrid_metrics["confusion_matrix"]
     visualiser.plot_confusion_matrix(cm_data["tn"], cm_data["fp"], cm_data["fn"], cm_data["tp"])
+    
+    # Plot multi-class confusion matrix
+    print("Generating multi-class confusion matrix...")
+    binary_preds = trainer.predict(X_test_arr)
+    attack_preds = trainer.predict_attack_cat(X_test_arr)
+    final_preds = np.where(binary_preds == 0, 0, attack_preds)
+    classes = [preprocessor.attack_cat_inverse_mapping[i] for i in range(len(preprocessor.attack_cat_inverse_mapping))]
+    visualiser.plot_multiclass_confusion_matrix(y_test_attack_cat, final_preds, classes)
     
     # Plot metrics comparison bar chart
     visualiser.plot_metrics_comparison(comparisons)
@@ -127,7 +155,7 @@ def run_pipeline(config_override=None):
     
     # 4. Hybrid
     hybrid_probs = trainer.predict_proba(X_test_arr)[:, 1]
-    roc_data["Hybrid Model (Ours)"] = (y_test, hybrid_probs)
+    roc_data["Hybrid CNN+FT-Transformer+XGB (Ours)"] = (y_test, hybrid_probs)
     
     visualiser.plot_roc_curves(roc_data)
     

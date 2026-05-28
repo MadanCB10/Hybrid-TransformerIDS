@@ -18,7 +18,7 @@ class HybridTrainer:
         self.xgb_attack_classifier = None
         self.train_logs = []
         
-    def train(self, X: np.ndarray, y: np.ndarray, y_attack_cat: np.ndarray = None, val_split: float = 0.2, status_callback=None):
+    def train(self, X: np.ndarray, y: np.ndarray, y_attack_cat: np.ndarray = None, val_split: float = 0.2, status_callback=None, cat_indices=None, cat_num_classes=None):
         self.train_logs = []
         
         def log(msg):
@@ -57,7 +57,7 @@ class HybridTrainer:
         train_loader = DataLoader(train_dataset, batch_size=self.config.batch_size, shuffle=True)
         
         # 2. Instantiate CNN-Transformer
-        log("Initializing CNN-Transformer Architecture...")
+        log("Initializing CNN+FT-Transformer Architecture...")
         self.encoder = CNNTransformerEncoder(
             input_dim=X.shape[1],
             cnn_out_channels=self.config.cnn_out_channels,
@@ -66,7 +66,9 @@ class HybridTrainer:
             nhead=self.config.nhead,
             num_layers=self.config.num_transformer_layers,
             dim_feedforward=self.config.dim_feedforward,
-            dropout=self.config.dropout
+            dropout=self.config.dropout,
+            cat_indices=cat_indices,
+            cat_num_classes=cat_num_classes
         ).to(self.device)
         
         self.nn_classifier = CNNTransformerClassifier(self.encoder, num_classes=2).to(self.device)
@@ -75,7 +77,7 @@ class HybridTrainer:
         optimizer = optim.Adam(self.nn_classifier.parameters(), lr=self.config.learning_rate)
         
         # 3. Train Neural Network (CNN + Transformer)
-        log(f"Training CNN-Transformer encoder for {self.config.epochs} epochs...")
+        log(f"Training CNN+FT-Transformer encoder for {self.config.epochs} epochs...")
         
         best_val_loss = float("inf")
         patience_counter = 0
@@ -145,7 +147,7 @@ class HybridTrainer:
             self.nn_classifier.load_state_dict(best_state['classifier_state'])
             
         # 4. Extract Deep Embeddings for the full training dataset
-        log("Extracting deep feature embeddings using trained CNN-Transformer encoder...")
+        log("Extracting deep feature embeddings using trained CNN+FT-Transformer encoder...")
         self.encoder.eval()
         with torch.no_grad():
             full_x_t = torch.tensor(X, dtype=torch.float32).to(self.device)
@@ -228,6 +230,19 @@ class HybridTrainer:
             f.write("\n".join(self.train_logs))
             
     def load(self, directory: str, input_dim: int):
+        import json
+        metadata_path = os.path.join(directory, "metadata.json")
+        cat_indices = None
+        cat_num_classes = None
+        if os.path.exists(metadata_path):
+            try:
+                with open(metadata_path, "r") as f:
+                    meta = json.load(f)
+                    cat_indices = meta.get("cat_indices")
+                    cat_num_classes = meta.get("cat_num_classes")
+            except Exception as e:
+                print(f"Warning: Failed to load tokenizer metadata: {e}")
+                
         self.encoder = CNNTransformerEncoder(
             input_dim=input_dim,
             cnn_out_channels=self.config.cnn_out_channels,
@@ -236,7 +251,9 @@ class HybridTrainer:
             nhead=self.config.nhead,
             num_layers=self.config.num_transformer_layers,
             dim_feedforward=self.config.dim_feedforward,
-            dropout=self.config.dropout
+            dropout=self.config.dropout,
+            cat_indices=cat_indices,
+            cat_num_classes=cat_num_classes
         ).to(self.device)
         self.encoder.load_state_dict(torch.load(os.path.join(directory, "encoder.pt"), map_location=self.device))
         

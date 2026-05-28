@@ -76,7 +76,13 @@ class Visualiser:
         ax.set_ylabel('Scores')
         ax.set_title('Baseline vs. Hybrid Model Performance Comparison')
         ax.set_xticks(index + bar_width * (n_metrics - 1) / 2)
-        ax.set_xticklabels([m.replace('_', ' ') for m in models], rotation=15)
+        labels = []
+        for m in models:
+            if m == "Hybrid_CNN_Transformer_XGBoost":
+                labels.append("Hybrid CNN+FT-Transformer+XGB")
+            else:
+                labels.append(m.replace('_', ' '))
+        ax.set_xticklabels(labels, rotation=15)
         ax.set_ylim(0.0, 1.1)
         ax.legend(loc="lower left")
         ax.grid(True, axis='y', linestyle='--', alpha=0.7)
@@ -111,7 +117,7 @@ class Visualiser:
         plt.plot(range(1, len(val_losses) + 1), val_losses, label='Val Loss', marker='s')
         plt.xlabel('Epoch')
         plt.ylabel('Loss')
-        plt.title('CNN-Transformer Encoder Training Loss Curves')
+        plt.title('CNN+FT-Transformer Encoder Training Loss Curves')
         plt.legend()
         plt.grid(True)
         plt.tight_layout()
@@ -120,3 +126,23 @@ class Visualiser:
         plt.savefig(path, dpi=150)
         plt.close()
         print(f"Loss curves plot saved to {path}")
+        
+    def plot_multiclass_confusion_matrix(self, y_true, y_pred, classes, filename="confusion_matrix_multiclass.png"):
+        from sklearn.metrics import confusion_matrix
+        cm = confusion_matrix(y_true, y_pred, labels=list(range(len(classes))))
+        
+        plt.figure(figsize=(10, 8))
+        sns.heatmap(cm, annot=True, fmt="d", cmap="Oranges", cbar=True,
+                    xticklabels=classes,
+                    yticklabels=classes)
+        plt.ylabel('Actual Category')
+        plt.xlabel('Predicted Category')
+        plt.title('Multi-Class Intrusion Detection Confusion Matrix (CNN+FT-Transformer+XGB)')
+        plt.xticks(rotation=45, ha='right')
+        plt.yticks(rotation=0)
+        plt.tight_layout()
+        
+        path = os.path.join(self.results_dir, filename)
+        plt.savefig(path, dpi=150)
+        plt.close()
+        print(f"Multi-class confusion matrix plot saved to {path}")
